@@ -58,9 +58,10 @@ odd={c:g(SYN,c,"odd",0.25,"macro_f1") for c in ORDER}
 ranked=sorted(ORDER,key=lambda c:odd[c],reverse=True)
 med=statistics.median(odd.values()); bestc=ranked[0]; worstc=ranked[-1]
 gain=100*(odd[bestc]-rmf1("odd",0.25))/rmf1("odd",0.25)
-rc=[rmf1("odd",c) for c in CONFS]; t10_75=g(SYN,"t_10","odd",0.75,"macro_f1")
+rc=[rmf1("odd",c) for c in CONFS]; best_75=g(SYN,bestc,"odd",0.75,"macro_f1")
 ridd=[rmf1("idd",c) for c in CONFS]
 idd25={c:g(SYN,c,"idd",0.25,"macro_f1") for c in ORDER}; bi25=max(idd25,key=idd25.get)
+idd50={c:g(SYN,c,"idd",0.50,"macro_f1") for c in ORDER}; bi50=max(idd50,key=idd50.get)
 idd75={c:g(SYN,c,"idd",0.75,"macro_f1") for c in ORDER}; bi75=max(idd75,key=idd75.get)
 pfr={c:g(SYN,c,"odd",0.25,"pfm1_recall") for c in ORDER}; bp=max(pfr,key=pfr.get)
 pmr={c:g(SYN,c,"odd",0.25,"starfish_recall") for c in ORDER}; bm=max(pmr,key=pmr.get)
@@ -70,13 +71,13 @@ b_fp=int(g(SYN,bestc,"odd",0.25,"pfm1_fp"))+int(g(SYN,bestc,"odd",0.25,"starfish
 
 T=f"""================================================================================
  RESULTS 1 -- YOLOv11l, 30k synthetic ablation vs real baseline
- Source: eval_results/ablation_suland/run_20260531_164001
- IDD = ITA.yolo/TEST (held-out, 3743 img)  |  ODD = USA.yolo/val (4436 img)
- IoU>=0.001 ; conf 0.25/0.50/0.75. Real on top; (*) = best synthetic per column.
+ Source: eval_results/ablation_suland/yolo11l_30k
+ IDD (IID) = ITA.yolo/TEST (held-out, 3743 img)  |  ODD (OOD) = USA.yolo/val (4436 img)
+ IoU>=0.001 ; conf 0.25/0.50/0.75. Real row listed first; (*) = best synthetic per column.
  Cols: MF1=Macro-F1  mP/mR=Macro-Prec/Rec  wF1=Weighted-F1
        pf*=PFM-1(pfm1)  pm*=PMA-2(starfish)  P/R/F1=Prec/Recall/F1
- NOTE: IDD is reported on TEST (proper held-out eval; real early-stopped on val).
-       ODD matches the prior draft exactly; IDD numbers differ from the val-based draft.
+ NOTE: IDD/ODD are legacy evaluator labels for IID/OOD. The real model was
+       selected on ITA val; its IID evaluation here uses held-out ITA test.
 ================================================================================
 
 ############################  ODD  (USA) -- primary transfer indicator  ############################
@@ -111,21 +112,23 @@ T=f"""==========================================================================
  ANALYSIS (Results 1)
 ================================================================================
 
-A. SYNTHETIC TRAINING BREAKS THE DOMAIN BARRIER (ODD)
- - Every synthetic config beats real on ODD at all 3 confidences. At conf 0.25,
+A. FIXED-CONFIDENCE COMPARISON WITH THE ORIGINAL REAL BASELINE (ODD)
+ - Every synthetic config exceeds the original real baseline on ODD at all 3 confidences. At conf 0.25,
    real MF1 = {rc[0]:.3f}; median synth = {med:.3f}; best ({LAB[bestc]}) = {odd[bestc]:.3f}
    (+{gain:.0f}%). Worst synth ({LAB[worstc]}, {odd[worstc]:.3f}) still well above real.
- - Threshold robustness: real collapses {rc[0]:.3f} -> {rc[1]:.3f} -> {rc[2]:.3f}
-   (0.25->0.50->0.75); {LAB[bestc]} holds {t10_75:.3f} at 0.75.
+ - As confidence rises, the original real baseline changes {rc[0]:.3f} -> {rc[1]:.3f} -> {rc[2]:.3f}
+   (0.25->0.50->0.75); {LAB[bestc]} reaches {best_75:.3f} at 0.75.
  - Precision / false alarms (ODD @0.25): real total FP = {r_fp}; {LAB[bestc]} FP = {b_fp}.
-   Synthetic does not win by flooding detections -- it has higher precision AND recall.
+   These counts and the precision/recall columns describe the selected operating point.
 
 B. IDD COMPLEMENTARY (in-distribution, TEST split)
- - Real dominates IDD at low/mid thresholds: MF1 = {ridd[0]:.3f} (0.25), above every
-   synth (best synth {LAB[bi25]} = {idd25[bi25]:.3f}).
+ - At confidence 0.25, original real leads IDD: mF1 = {ridd[0]:.3f}, above every
+   synthetic model (best {LAB[bi25]} = {idd25[bi25]:.3f}). At 0.50, the best
+   synthetic model ({LAB[bi50]} = {idd50[bi50]:.3f}) exceeds real ({ridd[1]:.3f}).
  - At conf 0.75 real drops to {ridd[2]:.3f}; best synth ({LAB[bi75]} = {idd75[bi75]:.3f})
-   retains more -> synthetic confidence is better calibrated.
- - Real owns IDD (trained there); synthetic owns ODD. Deployment is OOD -> ODD matters.
+   retains a higher fixed-threshold mF1; this is not a calibration measurement.
+ - Fixed-confidence IID ordering depends on the confidence threshold; every
+   synthetic configuration exceeds original real on OOD at the three reported thresholds.
 
 C. RANKING (ODD MF1 @ conf 0.25)
 {chr(10).join(f"   {i+1:>2}. {LAB[c]:<9} {odd[c]:.3f}" for i,c in enumerate(ranked))}
@@ -135,11 +138,11 @@ C. RANKING (ODD MF1 @ conf 0.25)
 
 D. PER-CLASS (ODD @ conf 0.25)
  - PFM-1 recall peaks at {LAB[bp]} ({pfr[bp]:.3f}); PMA-2 recall peaks at {LAB[bm]} ({pmr[bm]:.3f}).
-   PFM-1 benefits from pose calibration; PMA-2 from terrain/scene density.
+   These are per-class recall observations, not causal attributions.
 
 KEY NUMBERS
  ODD real    0.25/0.50/0.75 = {rc[0]:.3f}/{rc[1]:.3f}/{rc[2]:.3f}
- ODD {LAB[bestc]:<8} 0.25/0.50/0.75 = {odd[bestc]:.3f}/{g(SYN,bestc,'odd',0.50,'macro_f1'):.3f}/{t10_75:.3f}   (+{gain:.0f}% vs real @0.25)
+ ODD {LAB[bestc]:<8} 0.25/0.50/0.75 = {odd[bestc]:.3f}/{g(SYN,bestc,'odd',0.50,'macro_f1'):.3f}/{best_75:.3f}   (+{gain:.0f}% vs original real @0.25)
  IDD real    0.25/0.50/0.75 = {ridd[0]:.3f}/{ridd[1]:.3f}/{ridd[2]:.3f}   (TEST)
 ================================================================================
 """

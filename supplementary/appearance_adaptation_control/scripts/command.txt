@@ -1,2 +1,3 @@
 source configs/env.sh
-$SSRR_PY supplementary/appearance_adaptation_control/scripts/train_control.py --device 0 --workers 4 --cache ram
+${SSRR_PY:-python3} supplementary/appearance_adaptation_control/scripts/train_control.py --device 0 --workers 4 --cache ram
+${SSRR_PY:-python3} supplementary/appearance_adaptation_control/scripts/evaluate_control.py --device 0

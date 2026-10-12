@@ -60,7 +60,7 @@ SULAND_ROOT  = Path(os.environ.get("SSRR_DATA",str(Path(__file__).resolve().pare
 SSRR_ROOT    = Path(os.environ.get("SSRR_RUNS_BASE",str(Path(__file__).resolve().parents[1])))
 SYNTH_RUNS   = SSRR_ROOT / "runs" / "detect" / "synthetic_ablation"
 REAL_RUNS    = SSRR_ROOT / "runs" / "detect" / "real_ablation"
-RESULTS_BASE = SSRR_ROOT / "eval_results" / "iou_sensitivity"
+RESULTS_BASE = Path(os.environ.get("SSRR_EVAL", Path(__file__).resolve().parents[1] / "eval_results")) / "iou_sensitivity"
 
 # IDD uses the held-out TEST split: the real model selected best.pt on ITA-val,
 # so scoring it on val would inflate its IDD number. test is unseen by every model.
@@ -328,6 +328,8 @@ def main():
                         help="Model names to evaluate (e.g. t_10 n_0 baseline real_vv)")
     parser.add_argument("--resume", action="store_true",
                         help="Skip models whose raw prediction cache already exists")
+    parser.add_argument("--strict", action="store_true",
+                        help="Fail if any requested checkpoint is missing")
     parser.add_argument("--no-figs", action="store_true",
                         help="Skip figure generation (useful if matplotlib not available)")
     parser.add_argument("--outdir", default=None)
@@ -336,6 +338,15 @@ def main():
     parser.add_argument("--datasize", default="30k", choices=["10k", "20k", "30k"],
                         help="Synthetic dataset size (real ignores this) (default: 30k)")
     args = parser.parse_args()
+
+    if args.strict:
+        missing = [str(weight_path_for(model, args.size, args.datasize)) for model in args.models
+                   if not weight_path_for(model, args.size, args.datasize).is_file()]
+        if missing:
+            raise FileNotFoundError(f"Missing requested checkpoints: {missing}")
+    for path in (IDD_IMAGES, IDD_LABELS, ODD_IMAGES, ODD_LABELS):
+        if not path.is_dir():
+            raise FileNotFoundError(f"Evaluation split not found: {path}")
 
     ts   = datetime.now().strftime("%Y%m%d_%H%M%S")
     base = Path(args.outdir) if args.outdir else RESULTS_BASE / f"run_{ts}_yolo11{args.size}_{args.datasize}"
@@ -400,8 +411,7 @@ def main():
             torch.cuda.synchronize()
 
     if not raw_cache:
-        print("\n[ERROR] No model caches available. Check weights paths.")
-        return
+        raise RuntimeError("No model caches available; check weights paths")
 
     # IoU sweep - pure numpy, no GPU
     print(f"\n  {'='*56}")

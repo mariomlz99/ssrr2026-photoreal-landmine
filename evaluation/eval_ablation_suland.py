@@ -407,13 +407,25 @@ def main():
                         help="Synthetic dataset size the model was trained on (default: 30k)")
     parser.add_argument("--configs", nargs="+", default=None,
                         help="Subset of configs to evaluate (default: all 14)")
+    parser.add_argument("--strict", action="store_true",
+                        help="Fail if any requested checkpoint is missing")
     args = parser.parse_args()
 
     configs = args.configs if args.configs else ALL_CONFIGS
+    unknown = sorted(set(configs) - set(ALL_CONFIGS))
+    if unknown:
+        raise ValueError(f"Unknown configs: {unknown}")
+    if args.strict:
+        missing = [config for config in configs if not (
+            RUNS_DIR / f"{config}_{args.datasize}_yolo11{args.size}_adamw_100ep{_SEED_SUFFIX}"
+            / "weights" / "best.pt").is_file()]
+        if missing:
+            raise FileNotFoundError(f"Missing requested checkpoints: {missing}")
 
     ts   = datetime.now().strftime("%Y%m%d_%H%M%S")
     base = Path(args.outdir) if args.outdir else (
-           SSRR_ROOT / "eval_results" / "ablation_suland" / f"run_{ts}_yolo11{args.size}_{args.datasize}")
+           Path(os.environ.get("SSRR_EVAL", Path(__file__).resolve().parents[1] / "eval_results"))
+           / "ablation_suland" / f"run_{ts}_yolo11{args.size}_{args.datasize}")
     base.mkdir(parents=True, exist_ok=True)
     per_model_dir = base / "per_model"
     per_model_dir.mkdir(exist_ok=True)
@@ -422,7 +434,7 @@ def main():
     for name, path in [(f"{IDD_TAG} images", IDD_IMAGES), (f"{IDD_TAG} labels", IDD_LABELS),
                        (f"{ODD_TAG} images", ODD_IMAGES), (f"{ODD_TAG} labels", ODD_LABELS)]:
         if not path.exists():
-            print(f"[ERROR] {name} not found: {path}"); return
+            raise FileNotFoundError(f"{name} not found: {path}")
 
     idd_images = get_image_files(IDD_IMAGES)
     odd_images = get_image_files(ODD_IMAGES)

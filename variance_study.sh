@@ -13,7 +13,7 @@
 #   nohup bash variance_study.sh all    > logs/var_main.log   2>&1 &     # after gate passes
 #
 # Resumable: every trainer skips a run whose best.pt already exists.
-set -u
+set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 [ -f configs/env.sh ] && source configs/env.sh
 PY="${SSRR_PY:-python3}"
@@ -30,10 +30,10 @@ phase_within(){
   export SSRR_RUN_SEED=42
   # realization A -> canonical base (these 3 double as their seed-42 canonical; Phase 2 skips them)
   SSRR_RUNS_BASE="$CANON"  $PY training/train_real_sizes.py --models l            --cache "$CACHE" --workers "$WK"
-  SSRR_RUNS_BASE="$CANON"  $PY training/train_ablation.py   --models l --sizes 30k --only baseline t_10 --cache "$CACHE" --workers "$WK"
+  SSRR_RUNS_BASE="$CANON"  "$PY" training/train_ablation.py   --models l --sizes 30k --only baseline t_10 --strict --cache "$CACHE" --workers "$WK"
   # realization B -> separate base (the comparison partner)
   SSRR_RUNS_BASE="$WITHIN" $PY training/train_real_sizes.py --models l            --cache "$CACHE" --workers "$WK"
-  SSRR_RUNS_BASE="$WITHIN" $PY training/train_ablation.py   --models l --sizes 30k --only baseline t_10 --cache "$CACHE" --workers "$WK"
+  SSRR_RUNS_BASE="$WITHIN" "$PY" training/train_ablation.py   --models l --sizes 30k --only baseline t_10 --strict --cache "$CACHE" --workers "$WK"
   log "PHASE 1 DONE -> GATE: ping to eval+diff '$CANON' vs '$WITHIN' for the 3 configs (sigma_within) BEFORE running 'all'."
 }
 
@@ -41,10 +41,10 @@ phase_canonical(){
   log "PHASE 2  full seed-42 canonical (entire paper)"
   export SSRR_RUN_SEED=42
   export SSRR_RUNS_BASE="$CANON"
-  $PY training/train_ablation.py        --models l     --sizes 30k                 --cache "$CACHE" --workers "$WK"   # 14 L/30k (baseline,t_10 skip)
+  "$PY" training/train_ablation.py        --models l     --sizes 30k --strict                 --cache "$CACHE" --workers "$WK"   # 14 L/30k (baseline,t_10 skip)
   $PY training/train_real_sizes.py      --models s n                               --cache "$CACHE" --workers "$WK"   # real s,n (l skips)
-  $PY training/train_ablation.py        --models n s   --sizes 30k --only baseline sun_off t_10 n_0 --cache "$CACHE" --workers "$WK"
-  $PY training/train_ablation.py        --models l s n --sizes 10k 20k --only baseline sun_off       --cache "$CACHE" --workers "$WK"
+  "$PY" training/train_ablation.py        --models n s   --sizes 30k --only baseline sun_off t_10 n_0 --strict --cache "$CACHE" --workers "$WK"
+  "$PY" training/train_ablation.py        --models l s n --sizes 10k 20k --only baseline sun_off       --strict --cache "$CACHE" --workers "$WK"
   $PY training/train_prevalence_volume.py --models l s n                           --cache "$CACHE" --workers "$WK"   # Sec IV-E
   log "PHASE 2 DONE -> full paper reproducible at seed 42."
 }
@@ -56,7 +56,7 @@ phase_between(){
     export SSRR_RUN_SEED=$S
     log "  --- seed $S ---"
     $PY training/train_real_sizes.py --models l            --cache "$CACHE" --workers "$WK"
-    $PY training/train_ablation.py   --models l --sizes 30k --only $HEADLINE --cache "$CACHE" --workers "$WK"
+    "$PY" training/train_ablation.py   --models l --sizes 30k --only $HEADLINE --strict --cache "$CACHE" --workers "$WK"
   done
   log "PHASE 3 DONE -> ping for eval + mean+-std error-bar tables/figures."
 }

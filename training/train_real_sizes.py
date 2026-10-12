@@ -10,8 +10,8 @@ produced by train_ablation.py --models s n.
 Consistency with train_real_baseline.py:
   - AdamW, lr0=3e-4, lrf=0.01, cos_lr=True, weight_decay=5e-4
   - epochs=100, patience=25, imgsz=640, batch=32, seed=42 (override via SSRR_RUN_SEED)
-  - standard YOLO augments (hsv/translate/scale/fliplr/mosaic); NO albumentations
-    override (real data needs no domain-gap aug)
+  - standard YOLO augments (hsv/translate/scale/fliplr/mosaic); no additional
+    Albumentations stage in the original real baseline (matched control is separate)
   - dropout = 0.05 for n/s  (matches train_ablation.py's size rule; L used 0.1)
   - train split = ITA train, val split = ITA val  (val_on_val protocol)
 
@@ -120,12 +120,13 @@ def main():
     TRAIN_CFG["workers"] = args.workers
 
     if not DATA_YAML.exists():
-        print(f"[ERROR] data yaml not found: {DATA_YAML}"); return
+        raise FileNotFoundError(f"Data YAML not found: {DATA_YAML}")
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
     print(f"\n  REAL DEPLOYMENT ABLATION -- sizes {args.models}")
     for m in args.models:
-        train_one(m, dry_run=args.dry_run)
+        if not train_one(m, dry_run=args.dry_run):
+            raise RuntimeError(f"Training ended without best.pt: {RUNS_DIR / run_name_for(m)}")
     print("\n  DONE\n")
 
 

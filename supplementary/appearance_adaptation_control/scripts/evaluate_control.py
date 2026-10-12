@@ -19,7 +19,12 @@ from ultralytics import YOLO
 
 RELEASED_REPO = Path(__file__).resolve().parents[3]
 CONTROL_ROOT = Path(__file__).resolve().parents[1]
-WEIGHTS = CONTROL_ROOT / "weights" / "best.pt"
+TRAINED_WEIGHTS = (CONTROL_ROOT / "training_run" / "baseline_30k_yolo11l_no_appearance_adaptation_seed42"
+                   / "weights" / "best.pt")
+WEIGHTS = next((path for path in (
+    TRAINED_WEIGHTS,
+    CONTROL_ROOT / "weights" / "best.pt",
+) if path.is_file()), TRAINED_WEIGHTS)
 WORK_DIR = CONTROL_ROOT / "_eval_work"
 
 sys.path.insert(0, str(RELEASED_REPO))

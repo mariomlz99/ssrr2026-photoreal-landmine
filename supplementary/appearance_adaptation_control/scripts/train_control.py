@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Train the single SSRR'26 appearance-adaptation control.
 
-Only the extra synthetic-only Albumentations stage is replaced by a no-op.
+Only the extra Albumentations stage used by the original synthetic pipeline is replaced by a no-op.
 All YOLO training arguments are imported from the released Baseline runner.
 """
 
@@ -42,6 +42,8 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     dataset = baseline.DATASETS / "baseline_30k"
+    if not (dataset / "train" / "images").is_dir() or not (dataset / "val" / "images").is_dir():
+        raise FileNotFoundError(f"Incomplete Baseline-30k dataset: {dataset}")
     data_yaml = baseline.generate_data_yaml(dataset)
     project = CONTROL_ROOT / "training_run"
     run_name = "baseline_30k_yolo11l_no_appearance_adaptation_seed42"
@@ -76,7 +78,7 @@ def main() -> int:
         "project": str(project),
         "run_name": run_name,
     }
-    CONTROL_ROOT.mkdir(parents=True, exist_ok=True)
+    (CONTROL_ROOT / "training_config").mkdir(parents=True, exist_ok=True)
     (CONTROL_ROOT / "training_config" / "config.json").write_text(
         json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
@@ -105,6 +107,8 @@ def main() -> int:
         exist_ok=True,
         **baseline.AUGMENTATION_PARAMS,
     )
+    if not (project / run_name / "weights" / "best.pt").is_file():
+        raise RuntimeError(f"Training ended without best.pt: {project / run_name}")
     return 0
 
 

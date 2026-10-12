@@ -50,8 +50,7 @@ def train_one(ds, m, args):
     rname     = run_name_for(ds, m)
     yaml_path = DATASETS / ds / "data.yaml"     # use the EXISTING yaml (shared val terrains)
     if not yaml_path.exists():
-        print(f"  [ERROR] data.yaml not found for {ds}: {yaml_path}")
-        return
+        raise FileNotFoundError(f"data.yaml not found for {ds}: {yaml_path}")
     dropout   = 0.1 if m == "l" else 0.05
     cache_val = False if args.cache == "False" else args.cache
 
@@ -74,6 +73,8 @@ def train_one(ds, m, args):
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
             torch.cuda.synchronize()
+    if not is_complete(ds, m):
+        raise RuntimeError(f"Training ended without best.pt: {RUNS_DIR / rname}")
 
 
 def main():
@@ -99,13 +100,17 @@ def main():
             print("  todo:", run_name_for(ds, m))
         return
 
+    failures = []
     for ds, m in pending:
         t0 = time.time()
         try:
             train_one(ds, m, args)
             print(f"  DONE {run_name_for(ds, m)} in {(time.time()-t0)/60:.1f} min")
         except Exception as e:
+            failures.append(run_name_for(ds, m))
             print(f"  [ERROR] {run_name_for(ds, m)}: {e}")
+    if failures:
+        raise RuntimeError(f"{len(failures)} prevalence/volume run(s) failed: {failures}")
     print("[prevalence/volume] all done")
 
 

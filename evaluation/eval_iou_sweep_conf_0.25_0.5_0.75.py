@@ -67,7 +67,7 @@ SULAND_ROOT  = Path(os.environ.get("SSRR_DATA",str(Path(__file__).resolve().pare
 SSRR_ROOT    = Path(os.environ.get("SSRR_RUNS_BASE",str(Path(__file__).resolve().parents[1])))
 SYNTH_RUNS   = SSRR_ROOT / "runs" / "detect" / "synthetic_ablation"
 REAL_RUNS    = SSRR_ROOT / "runs" / "detect" / "real_ablation"
-RESULTS_BASE = SSRR_ROOT / "eval_results" / "iou_conf_sweep"
+RESULTS_BASE = Path(os.environ.get("SSRR_EVAL", Path(__file__).resolve().parents[1] / "eval_results")) / "iou_conf_sweep"
 _RUN_SEED    = int(os.environ.get("SSRR_RUN_SEED", 42))
 _SEED_SUFFIX = "" if _RUN_SEED == 42 else f"_seed{_RUN_SEED}"   # resolve _seed{N} weights for alt seeds
 
@@ -100,7 +100,7 @@ IOU_SWEEP = [0.001, 0.005, 0.01, 0.025, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40
 # AUC integration range and the reference IoU used for ranking / degradation table
 AUC_IOU_MIN = 0.05
 AUC_IOU_MAX = 0.50
-REF_IOU     = 0.001   # operating point: loosest matching (most adversarial)
+REF_IOU     = 0.001   # manuscript operating point: least stringent matching
 
 ALL_SYNTH_MODELS = [
     "baseline", "v_low", "v_mid", "h_off", "s_off", "i_1",
@@ -310,6 +310,8 @@ def main():
                         default=DEFAULT_SYNTH_MODELS + DEFAULT_REAL_MODELS)
     parser.add_argument("--resume", action="store_true",
                         help="Skip models whose raw prediction cache already exists")
+    parser.add_argument("--strict", action="store_true",
+                        help="Fail if any requested checkpoint is missing")
     parser.add_argument("--no-figs", action="store_true")
     parser.add_argument("--outdir", default=None)
     parser.add_argument("--size", default="l", choices=["l", "s", "n"],
@@ -317,6 +319,15 @@ def main():
     parser.add_argument("--datasize", default="30k", choices=["10k", "20k", "30k"],
                         help="Synthetic dataset size (real ignores this) (default: 30k)")
     args = parser.parse_args()
+
+    if args.strict:
+        missing = [str(weight_path_for(model, args.size, args.datasize)) for model in args.models
+                   if not weight_path_for(model, args.size, args.datasize).is_file()]
+        if missing:
+            raise FileNotFoundError(f"Missing requested checkpoints: {missing}")
+    for path in (IDD_IMAGES, IDD_LABELS, ODD_IMAGES, ODD_LABELS):
+        if not path.is_dir():
+            raise FileNotFoundError(f"Evaluation split not found: {path}")
 
     ts   = datetime.now().strftime("%Y%m%d_%H%M%S")
     base = Path(args.outdir) if args.outdir else RESULTS_BASE / f"run_{ts}_yolo11{args.size}_{args.datasize}"
@@ -372,8 +383,7 @@ def main():
             torch.cuda.empty_cache(); torch.cuda.synchronize()
 
     if not raw_cache:
-        print("\n[ERROR] No model caches available. Check weights paths.")
-        return
+        raise RuntimeError("No model caches available; check weights paths")
 
     # ----- IoU sweep (pure numpy) over each (model, domain, conf) -----
     print(f"\n  {'='*56}")

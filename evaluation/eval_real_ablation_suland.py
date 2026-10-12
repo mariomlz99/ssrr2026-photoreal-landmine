@@ -43,7 +43,7 @@ _RUN_SEED    = int(os.environ.get("SSRR_RUN_SEED", 42))
 _SEED_SUFFIX = "" if _RUN_SEED == 42 else f"_seed{_RUN_SEED}"   # resolve _seed{N} weights for alt seeds
 REAL_WEIGHTS = (SSRR_ROOT / "runs" / "detect" / "real_ablation"
                 / f"real_idd_yolo11l_adamw_100ep{_SEED_SUFFIX}" / "best.pt")
-RESULTS_BASE = SSRR_ROOT / "eval_results" / "ablation_suland"
+RESULTS_BASE = Path(os.environ.get("SSRR_EVAL", Path(__file__).resolve().parents[1] / "eval_results")) / "ablation_suland"
 
 # IDD on held-out TEST (fair to the real model, which selected best.pt on val).
 # ODD on USA-val (the only USA split = OOD test set). Must match eval_ablation_suland.py.
@@ -211,8 +211,7 @@ def main():
     else:
         runs = sorted(RESULTS_BASE.glob("run_*"))
         if not runs:
-            print(f"[ERROR] No ablation runs in {RESULTS_BASE}. Run eval_ablation_suland.py first.")
-            return
+            raise FileNotFoundError(f"No ablation runs in {RESULTS_BASE}; run eval_ablation_suland.py first")
         base = runs[-1]
 
     base.mkdir(parents=True, exist_ok=True)
@@ -222,7 +221,7 @@ def main():
     print(f"\n  Output dir : {base}   (yolo11{args.size})")
 
     if not real_weights.exists():
-        print(f"[ERROR] Weights not found: {real_weights}"); return
+        raise FileNotFoundError(f"Weights not found: {real_weights}")
 
     if args.resume and json_path.exists():
         print(f"  [RESUME] Loading cached {cfg_name} results")
@@ -231,7 +230,7 @@ def main():
         for name, path in [(f"{IDD_TAG} images", IDD_IMAGES), (f"{IDD_TAG} labels", IDD_LABELS),
                            (f"{ODD_TAG} images", ODD_IMAGES), (f"{ODD_TAG} labels", ODD_LABELS)]:
             if not path.exists():
-                print(f"[ERROR] {name} not found: {path}"); return
+                raise FileNotFoundError(f"{name} not found: {path}")
 
         idd_images = get_image_files(IDD_IMAGES)
         odd_images = get_image_files(ODD_IMAGES)

@@ -47,7 +47,7 @@ def main() -> int:
     record = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "experiment": "real_appearance_adaptation_fairness_control",
-        "single_changed_factor": "synthetic appearance-adaptation stage enabled for real training",
+        "single_changed_factor": "appearance-adaptation stage from the synthetic pipeline enabled for real training",
         "training_arguments": config,
     }
     (CONTROL_ROOT / "training_config").mkdir(parents=True, exist_ok=True)
@@ -73,6 +73,8 @@ def main() -> int:
         },
         **real.AUGMENTATION_PARAMS,
     )
+    if not (project / RUN_NAME / "weights" / "best.pt").is_file():
+        raise RuntimeError(f"Training ended without best.pt: {project / RUN_NAME}")
     return 0
 
 

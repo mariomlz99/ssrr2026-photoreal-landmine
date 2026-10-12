@@ -8,14 +8,13 @@ Skips runs that already have a completed best.pt (safe to re-run after interrupt
 
 Default priority order: l → s → n  (run L first for all configs)
 
-Usage (from SSRR_EXPERIMENTS/):
-    python train_ablation.py                          # L only, all 42 configs
-    python train_ablation.py --models l s             # L then S
-    python train_ablation.py --models l s n         # all 3 sizes
-    python train_ablation.py --only baseline v_low    # specific configs only
-    python train_ablation.py --sizes 30k              # only 30k datasets
-    python train_ablation.py --dry-run                # print plan, no training
-    python train_ablation.py --list                   # list all planned runs
+Usage (from the repository root):
+    python training/train_ablation.py --sizes 30k     # L only, 14 configs
+    python training/train_ablation.py --models l s    # L then S
+    python training/train_ablation.py --models l s n  # all 3 sizes
+    python training/train_ablation.py --only baseline v_low
+    python training/train_ablation.py --dry-run       # print plan, no training
+    python training/train_ablation.py --list          # list planned runs
 """
 
 import argparse
@@ -110,10 +109,7 @@ class SyntheticToRealAlbumentations:
             return labels
         img = labels.get("img")
         if img is not None and isinstance(img, np.ndarray):
-            try:
-                labels["img"] = self.transform(image=img)["image"]
-            except Exception:
-                pass
+            labels["img"] = self.transform(image=img)["image"]
         return labels
 
 
@@ -169,7 +165,7 @@ def generate_all_data_yamls():
 # ---------------------------------------------------------------------------
 def build_run_queue(models, configs, sizes):
     """Returns ordered list of (config, size, model_size) tuples.
-    Priority: model first (l→m→s→n), then config, then size (30k→20k→10k).
+    Priority: requested model order, then config, then size (30k→20k→10k).
     """
     queue = []
     for model in models:
@@ -272,6 +268,8 @@ def parse_args():
                         help="Model sizes to train, in priority order (default: l)")
     parser.add_argument("--only",     nargs="+", default=None,
                         help="Train only these config names (e.g. baseline v_low)")
+    parser.add_argument("--strict", action="store_true",
+                        help="Require every requested config/data-size dataset to exist")
     parser.add_argument("--sizes",    nargs="+", default=ALL_SIZES,
                         choices=ALL_SIZES,
                         help="Dataset sizes to include (default: 10k 20k 30k)")
@@ -297,14 +295,18 @@ def parse_args():
 
 def main():
     args   = parse_args()
-    RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
     configs = args.only if args.only else ALL_CONFIGS
     unknown = set(configs) - set(ALL_CONFIGS)
     if unknown:
-        print(f"[ERROR] Unknown config(s): {unknown}")
-        print(f"        Valid: {ALL_CONFIGS}")
-        return
+        raise ValueError(f"Unknown config(s): {sorted(unknown)}; valid: {ALL_CONFIGS}")
+
+    if args.strict:
+        missing = [f"{config}_{size}" for config in configs for size in args.sizes
+                   if not (DATASETS / f"{config}_{size}" / "train" / "images").is_dir()]
+        if missing:
+            raise FileNotFoundError(f"Requested synthetic dataset(s) not found under {DATASETS}: {missing}")
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
     generate_all_data_yamls()
 
@@ -339,15 +341,19 @@ def main():
 
     print(f"\nStarting {len(pending)} runs...\n")
 
+    failures = []
     for idx, (config, size, model_size) in enumerate(pending, 1):
         print(f"\n>>> RUN {idx}/{len(pending)}")
         t0 = time.time()
         try:
             run_training(config, size, model_size, args)
+            if not is_complete(config, size, model_size):
+                raise RuntimeError("training ended without best.pt")
             elapsed = (time.time() - t0) / 60
             log_run(config, size, model_size, "OK", elapsed)
             print(f">>> DONE in {elapsed:.1f} min")
         except Exception as e:
+            failures.append(run_name_for(config, size, model_size))
             elapsed = (time.time() - t0) / 60
             log_run(config, size, model_size, f"ERROR: {e}", elapsed)
             print(f"[ERROR] {e}")
@@ -375,8 +381,10 @@ def main():
             time.sleep(args.sleep)
 
     print(f"\n{'='*64}")
-    print(f"  ALL DONE - log saved to {LOG_CSV}")
+    print(f"  {'FAILED' if failures else 'ALL DONE'} - log saved to {LOG_CSV}")
     print(f"{'='*64}\n")
+    if failures:
+        raise RuntimeError(f"{len(failures)} training run(s) failed: {failures}")
 
 
 if __name__ == "__main__":

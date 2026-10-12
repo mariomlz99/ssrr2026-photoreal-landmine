@@ -10,7 +10,7 @@ The camera-ready paper treats the appearance-adaptation stage used in the origin
 
 The control shows that appearance adaptation materially contributes to sim-to-real transfer. When it is removed, the synthetic model retains an advantage at the manuscript's fixed mF1 operating point, but not under standard AP50 or mAP50–95.
 
-The no-adaptation model was trained for 100 epochs at 640×640 using the same Baseline-30k setup, seed 42, optimizer, standard YOLO augmentations, and training protocol as the released baseline. The extra synthetic-only Albumentations appearance-adaptation stage was the only intended change.
+The no-adaptation model was trained for 100 epochs at 640×640 using the same Baseline-30k setup, seed 42, optimizer, standard YOLO augmentations, and training protocol as the released baseline. The extra Albumentations appearance-adaptation stage used in the original synthetic pipeline was the only intended change.
 
 ## Metrics and curves
 

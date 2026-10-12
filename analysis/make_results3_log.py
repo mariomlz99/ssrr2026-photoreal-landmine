@@ -61,8 +61,8 @@ bestN_cfg=max(CFGS,key=lambda cf:gs("n",cf,"odd",0.25,"macro_f1"))
 
 T=f"""================================================================================
  RESULTS 3 -- DETECTOR-SCALE / DEPLOYABILITY  (YOLO11 N / S / L, 30k synthetic)
- Configs: Real + Sun-Off, Baseline, T-10, N-0.  IDD=ITA/test, ODD=USA/val.
- Macro-F1 at conf 0.25/0.50/0.75; IoU>=0.001. Real on top; (*) = best synthetic per column.
+ Configs: Original real + Sun-Off, Baseline, T-10, N-0. IDD (IID)=ITA/test, ODD (OOD)=USA/val.
+ Macro-F1 at conf 0.25/0.50/0.75; IoU>=0.001. Real row listed first; (*) = best synthetic per column.
  Question: does the synthetic>real advantage survive shrinking to small/nano real-time models?
 ================================================================================
 
@@ -83,7 +83,8 @@ D. ODD PMA-2 recall -- by size x conf
 ================================================================================
 
 A. THE ADVANTAGE HOLDS AT EVERY SIZE AND CONFIDENCE.
-   On ODD, all 4 synthetic configs beat real in every (size x conf) cell: {ok_all}.
+   On ODD, all 4 selected synthetic configs exceed the original real baseline
+   in every (size x conf) cell: {ok_all}.
    ODD Macro-F1 @ conf 0.25, best synth vs real:
      N: {max(gs('n',cf,'odd',0.25,'macro_f1') for cf in CFGS):.3f} vs {gr('n','odd',0.25,'macro_f1'):.3f}
      S: {max(gs('s',cf,'odd',0.25,'macro_f1') for cf in CFGS):.3f} vs {gr('s','odd',0.25,'macro_f1'):.3f}
@@ -91,19 +92,19 @@ A. THE ADVANTAGE HOLDS AT EVERY SIZE AND CONFIDENCE.
 
 B. DEPLOYABILITY INVERSION (the headline).
    The best NANO synthetic ({LAB[bestN_cfg]}, ODD {synN_best:.3f}) beats the LARGE real model
-   ({realL:.3f}) -- a 2.6M-parameter nano detector out-generalizes the 25.3M-parameter
-   real model on out-of-distribution data.
+   ({realL:.3f}) at this fixed confidence -- a 2.6M-parameter nano detector
+   exceeds the 25.3M-parameter original real model on the OOD test split.
 
-C. IDD (in-distribution) -- real dominates at conf 0.25 and 0.50 (it trained there).
-   But at conf 0.75 the real model collapses on IDD too (<=0.17) while synthetic holds
-   (~0.55-0.66): synthetic leads even in-distribution at high confidence, because real's
-   confidence is poorly calibrated. The deployment axis is ODD, where synthetic wins at
-   every size AND every confidence.
+C. IDD (in-distribution) -- original real leads at conf 0.25 for every size.
+   At conf 0.50 it still leads at N and S, but Sun-Off-L exceeds Real-L.
+   At conf 0.75 the original real models have lower IDD macro-F1 (<=0.17)
+   than the selected synthetic models. This fixed-threshold comparison does
+   not establish calibration quality. On ODD,
+   the selected synthetic models lead at every reported size and confidence.
 
 D. CONFIG NOTES.
-   Sun-Off is the most size-robust synthetic config (best or near-best at N and S).
-   Baseline degrades hardest at N (see ODD grid) -- augmentation tuning matters more
-   for tiny models (developed further in Results-4 / data-scaling).
+   The four selected configurations differ by model size; see the ODD grid.
+   Results-4 separately reports how Baseline and Sun-Off vary with data volume.
 
 KEY NUMBERS  (ODD Macro-F1 @ conf 0.25, best-synth / real)
  N (yolo11n, {PARAMS['n']}M params): {max(gs('n',cf,'odd',0.25,'macro_f1') for cf in CFGS):.3f} / {gr('n','odd',0.25,'macro_f1'):.3f}
@@ -113,7 +114,7 @@ KEY NUMBERS  (ODD Macro-F1 @ conf 0.25, best-synth / real)
 """
 (OUTDIR/"RESULTS_3_deployability.txt").write_text(T)
 
-# ---- figure: mF1 vs detector scale (the paper's deployability figure) ----
+# ---- companion diagnostic figure: mF1 vs detector scale, not manuscript Fig. 4 ----
 plt.rcParams.update({"font.family":"DejaVu Sans","font.size":11,"figure.dpi":150})
 G,B,R,P,Tl="#1a7d3b","#2c5f8e","#c0392b","#8e44ad","#16a085"; xp=[0,1,2]
 fig,ax=plt.subplots(figsize=(6.6,4.3))

@@ -27,7 +27,7 @@ Every synthetic configuration exceeds the original real baseline on OOD under ma
 
 ### Additional control: appearance adaptation
 
-A control retraining of the synthetic Baseline-30k YOLO11l with the synthetic-only appearance-adaptation stage disabled yielded an OOD macro-F1 of **0.465** at confidence 0.25 and AP50/mAP50–95 of **0.312/0.144**. The full synthetic pipeline obtains **0.727** and **0.545/0.244**, while the real-data YOLO11l obtains **0.348** and **0.322/0.181**. The control therefore shows that appearance adaptation materially contributes to sim-to-real transfer: without it, the synthetic model retains a fixed-threshold mF1 advantage, but not the standard-AP advantage. Compact metrics and curves are available under [`supplementary/appearance_adaptation_control/`](supplementary/appearance_adaptation_control/).
+A control retraining of the synthetic Baseline-30k YOLO11l with the appearance-adaptation stage used in the original synthetic pipeline disabled yielded an OOD macro-F1 of **0.465** at confidence 0.25 and AP50/mAP50–95 of **0.312/0.144**. The full synthetic pipeline obtains **0.727** and **0.545/0.244**, while the original real-data YOLO11l obtains **0.348** and **0.322/0.181**. The control therefore shows that appearance adaptation materially contributes to sim-to-real transfer: without it, the synthetic model retains a fixed-threshold mF1 advantage, but not the standard-AP advantage. Compact metrics and curves are available under [`supplementary/appearance_adaptation_control/`](supplementary/appearance_adaptation_control/).
 
 ### Matched appearance-adaptation controls
 
@@ -45,9 +45,9 @@ To separate synthetic-data effects from the generic robustness provided by the a
   <img src="assets/ood_detection_example.png" alt="Real OOD PMA-2 image and synthetic-trained detector prediction" width="49%">
 </p>
 
-## Reproduce in seconds (no GPU)
+## Regenerate reports without a GPU
 
-The evaluation CSVs are included. Regenerate the four paper result summaries and figures:
+The evaluation CSVs are included. Rebuild the four numerical result summaries and companion diagnostic plots. The released detailed IoU grid is retained if no fresh evaluator grid is available:
 
 ```bash
 git clone https://github.com/mariomlz99/ssrr2026-photoreal-landmine.git
@@ -58,13 +58,13 @@ pip install -r requirements.txt
 for script in analysis/make_results{1,2,3,4}_log.py; do python "$script"; done
 ```
 
-Outputs appear in `results/`. The compact standard-AP results used in the paper are in [`eval_results/standard_ap/yolo11l_30k/summary.csv`](eval_results/standard_ap/yolo11l_30k/summary.csv).
+Outputs appear in `results/`. These diagnostic plots are not the separately prepared camera-ready manuscript figures; do not substitute them for Fig. 3 or Fig. 4. The compact standard-AP results used in the paper are in [`eval_results/standard_ap/yolo11l_30k/summary.csv`](eval_results/standard_ap/yolo11l_30k/summary.csv).
 
 ## Full reproduction (GPU)
 
 1. Follow [`DATA.md`](DATA.md) to place the synthetic datasets, SULAND, and optionally the released checkpoints.
 2. Copy and edit the path template: `cp configs/env.example.sh configs/env.sh && source configs/env.sh`.
-3. Run `bash reproduce_all.sh` for training → evaluation → analysis, or use the focused commands below.
+3. Run `bash reproduce_all.sh` for training → fixed-confidence, IoU-sweep, and standard-AP evaluation → analysis, or use the focused commands below. The script stops on a missing requested dataset/checkpoint or failed command.
 
 ```bash
 # Main 14-configuration ablation
@@ -91,7 +91,7 @@ All runs use 640×640 inputs, AdamW, 100 epochs, batch 32, seed 42, and the pape
 | `evaluation/` | fixed-confidence, IoU-sweep, and standard-AP evaluation |
 | `analysis/` | table and figure builders |
 | `eval_results/` | machine-readable released measurements |
-| `results/` | generated paper summaries and plots |
+| `results/` | numerical result summaries and companion diagnostic plots |
 | `configs/` | environment template and ablation definitions |
 | `supplementary/` | reviewer-motivated controls and qualitative material not included in the 8-page paper |
 

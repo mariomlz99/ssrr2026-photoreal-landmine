@@ -61,8 +61,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--repo",
         type=Path,
-        default=Path(__file__).resolve().parents[1],
-        help="Released SSRR repository containing runs/detect.",
+        default=Path(os.environ.get("SSRR_RUNS_BASE", Path(__file__).resolve().parents[1])),
+        help="Base directory containing runs/detect (SSRR_RUNS_BASE).",
     )
     parser.add_argument(
         "--data",
@@ -73,8 +73,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=Path(__file__).resolve().parents[1]
-        / "eval_results"
+        default=Path(os.environ.get("SSRR_EVAL", Path(__file__).resolve().parents[1] / "eval_results"))
         / "standard_ap"
         / "yolo11l_30k",
     )
@@ -185,7 +184,10 @@ def prepare_ood_yaml(data_root: Path, work_dir: Path) -> tuple[Path, int]:
 
 def weight_path(repo: Path, config: str) -> Path:
     if config == "real":
-        path = repo / "runs" / "detect" / "real_ablation" / REAL_RUN / "weights" / "best.pt"
+        real_dir = repo / "runs" / "detect" / "real_ablation" / REAL_RUN
+        path = real_dir / "weights" / "best.pt"
+        if not path.is_file():
+            path = real_dir / "best.pt"  # historical flat real-L checkpoint layout
     else:
         path = (
             repo

@@ -8,11 +8,11 @@ Prints a headline summary (macro-F1 @ conf 0.25, ODD then IDD) and the sigma_wit
 
 Per-seed columns are kept explicit so each run can be tied back to the paper's reported numbers.
 """
-import csv, glob, statistics
+import csv, glob, os, statistics
 from pathlib import Path
 
 REPO  = Path(__file__).resolve().parents[1]
-VAR   = REPO / "eval_results" / "variance"
+VAR   = Path(os.environ.get("SSRR_EVAL", REPO / "eval_results")) / "variance"
 SEEDS = [42, 43, 44, 45, 46]
 METRICS = ["macro_f1", "pfm1_recall", "starfish_recall"]
 
@@ -42,6 +42,8 @@ present = sorted(per_seed)
 if not present:
     raise SystemExit(f"No per-seed eval found under {VAR}. Run eval_variance.sh first.")
 print(f"[variance] seeds found: {present}")
+if present != SEEDS:
+    raise SystemExit(f"Expected seeds {SEEDS}, found {present}; variance table would be incomplete")
 
 keys = set()
 for s in present:
@@ -65,6 +67,10 @@ for (cfg, conf, dom) in sorted(keys):
         rows.append(row)
 
 # ---- write csv ----
+incomplete = [(r["config"], r["conf"], r["domain"], r["metric"], r["n_seeds"])
+              for r in rows if r["n_seeds"] != len(SEEDS)]
+if incomplete:
+    raise SystemExit(f"Incomplete five-seed variance rows: {incomplete[:10]}")
 VAR.mkdir(parents=True, exist_ok=True)
 out_csv = VAR / "variance_table.csv"
 cols = ["config", "conf", "domain", "metric"] + [f"seed{s}" for s in SEEDS] + ["mean", "std", "n_seeds"]
@@ -94,7 +100,7 @@ for dom in ("odd", "idd"):
     headline(dom)
 
 # ---- sigma_within: canonical (seed 42) vs 2nd realization ----
-wr = read_dir(VAR / "within_rep")
+wr = {} if os.environ.get("SSRR_SKIP_WITHIN") == "1" else read_dir(VAR / "within_rep")
 s42 = per_seed.get(42, {})
 if wr and s42:
     print("\n===== sigma_within (seed 42: canonical vs 2nd realization) -- macro_f1 =====")

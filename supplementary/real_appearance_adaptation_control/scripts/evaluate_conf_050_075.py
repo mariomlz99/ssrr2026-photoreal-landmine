@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -16,18 +17,26 @@ from ultralytics import YOLO
 
 REPO = Path(__file__).resolve().parents[3]
 CONTROL_ROOT = Path(__file__).resolve().parents[1]
-WEIGHTS = CONTROL_ROOT / "weights" / "best.pt"
+TRAINED_WEIGHTS = (CONTROL_ROOT / "training_run" / "real_idd_yolo11l_adamw_100ep_with_appearance_adaptation"
+                   / "weights" / "best.pt")
+WEIGHTS = next((path for path in (
+    TRAINED_WEIGHTS,
+    CONTROL_ROOT / "weights" / "best.pt",
+) if path.is_file()), TRAINED_WEIGHTS)
 sys.path.insert(0, str(REPO))
 
 from evaluation import eval_ablation_suland as evaluator  # noqa: E402
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--device", default=evaluator.DEVICE)
+    args = parser.parse_args()
     if not WEIGHTS.is_file():
         raise FileNotFoundError(WEIGHTS)
 
     evaluator.BATCH_SIZE = 64
-    evaluator.DEVICE = "0"
+    evaluator.DEVICE = args.device
     iid_images = evaluator.get_image_files(evaluator.IDD_IMAGES)
     ood_images = evaluator.get_image_files(evaluator.ODD_IMAGES)
     iid_gt = evaluator.preload_gt_cache(

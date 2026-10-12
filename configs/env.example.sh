@@ -1,4 +1,4 @@
-# Path overrides for the train / eval scripts.
+# Path overrides for the train, evaluation, and analysis scripts.
 #   cp configs/env.example.sh configs/env.sh   &&   edit the paths below   &&   source configs/env.sh
 #
 # All optional: if a variable is unset, the scripts default to a REPO-RELATIVE path
@@ -24,5 +24,6 @@ export SSRR_RUNS_BASE=/path/to/output_base
 # export SSRR_WORKERS=4
 
 # (optional) where eval CSVs / analysis outputs go (default: <repo>/eval_results and <repo>/results)
+# These are independent of SSRR_RUNS_BASE, which locates training checkpoints.
 # export SSRR_EVAL=$PWD/eval_results
 # export SSRR_OUT=$PWD/results

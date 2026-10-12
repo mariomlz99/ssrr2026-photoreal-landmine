@@ -60,7 +60,7 @@ T=f"""==========================================================================
  RESULTS 4 -- DATA SCALING  (10k / 20k / 30k synthetic, YOLO11 n/s/l)
  Configs: Sun-Off, Baseline (the two trained at all data sizes) + Real (fixed, no data axis).
  IDD=ITA/test, ODD=USA/val. Macro-F1 at conf 0.25/0.50/0.75; IoU>=0.001.
- Last column: delta(30k-10k) at conf 0.25  -> +UP = scales normally, -DOWN = INVERSION.
+ Last column: delta(30k-10k) at conf 0.25; UP/DOWN label the net endpoint change.
  NOTE: Real has no data-size axis (trained on the fixed real set) -> repeated for comparison.
 ================================================================================
 
@@ -74,38 +74,25 @@ B. IDD (ITA-test) Macro-F1 -- data-scaling
  ANALYSIS (Results 4)
 ================================================================================
 
-A. MORE SYNTHETIC DATA HELPS -- AND IT ALREADY BEATS REAL AT 10k.
-   Even at one third the data, synthetic crushes real on ODD (e.g. Sun-Off-n 10k = {sn[0]:.3f}
-   vs Real-n = {gr('n','odd',0.25):.3f}). Sun-Off scales monotonically at every size; the knee is
-   near 20k (Sun-Off-l: {gs('l','20k','sun_off','odd',0.25):.3f} -> {gs('l','30k','sun_off','odd',0.25):.3f} from 20k to 30k -- small).
+A. 10K SYNTHETIC RESULTS AND DATA-SCALING PATTERNS.
+   At 10k, Sun-Off-n has ODD macro-F1 {sn[0]:.3f}, compared with {gr('n','odd',0.25):.3f}
+   for the original Real-n baseline. Sun-Off gains from 10k to 30k at every model
+   size, but its nano curve is not monotonic ({sn[0]:.3f} -> {sn[1]:.3f} -> {sn[2]:.3f}).
 
-B. THE CURVE INVERSION (Baseline-n): why it happens.
+B. BASELINE-N DECREASES FROM 10K TO 30K.
    Baseline-n *inverts*: ODD Macro-F1 DECREASES with more data, {bn[0]:.3f} -> {bn[1]:.3f} -> {bn[2]:.3f}
-   (10k->20k->30k), the opposite of every other curve. Two facts pin the mechanism:
-     (i)  CAPACITY-bound: only NANO inverts. Baseline-l scales normally ({bl[0]:.3f} -> {bl[2]:.3f}).
-     (ii) CONFIG-bound: Baseline (HDRI + direct SUN) inverts; Sun-Off (HDRI only, NO hard
-          direct-sun shadows) scales up ({sn[0]:.3f} -> {sn[2]:.3f}).
-   Interpretation: the direct-sun HARD SHADOWS in Baseline are a strong, synthetic-specific
-   cue. A low-capacity nano model, fed MORE shadow-heavy data, increasingly commits to this
-   NON-transferable cue instead of robust mine/terrain features. The tell-tale sign: on the
-   NEAR domain (IDD/ITA) the same Baseline-n IMPROVES with data ({bn_idd[0]:.3f} -> {bn_idd[2]:.3f}),
-   while on the FAR domain (ODD/USA) it degrades -- the model specializes toward the
-   shadow-consistent, ITA-like appearance and loses USA generalization. Sun-Off removes the
-   shadow trap, so its nano model spends capacity on transferable features and scales up.
-   => Practical rule: for capacity-constrained deployment models, use the augmentation that
-      removes synthetic-specific cues (ambient-only / Sun-Off). It is not just higher, it
-      scales PREDICTABLY; naive Baseline can actively waste extra data at nano.
-   Caveat (honest): single-seed runs -- part of the {bn[0]-bn[2]:+.3f} swing could be training
-   variance. A 3-seed repeat of Baseline-n (+ a Grad-CAM check that it attends to shadow
-   edges) would confirm the mechanism. The direction holds across all 3 confidences
-   (sensitivity figure), so it is not a threshold artifact.
+   (10k->20k->30k). By contrast Baseline-l changes {bl[0]:.3f} -> {bl[2]:.3f},
+   and Sun-Off-n changes {sn[0]:.3f} -> {sn[2]:.3f} between endpoints.
+   On IDD, Baseline-n changes {bn_idd[0]:.3f} -> {bn_idd[2]:.3f}.
+   These single-seed comparisons do not identify a causal visual mechanism;
+   variation across training seeds may also contribute.
 
-C. SENSITIVITY (across confidence). The data-scaling trends -- Sun-Off up, Baseline-n down --
-   are consistent at conf 0.25, 0.50 and 0.75 (see fig_datascale_sensitivity.pdf), i.e. the
-   inversion is robust to the operating point, not an artifact of conf 0.25.
+C. SENSITIVITY (across confidence). Sun-Off-n has a positive 10k-to-30k net
+   change and Baseline-n a negative net change at each reported confidence
+   (see datascale_sensitivity.pdf); intermediate points are not all monotonic.
 
 KEY NUMBERS (ODD Macro-F1 @ conf 0.25)
- Sun-Off-n 10k/20k/30k = {sn[0]:.3f}/{sn[1]:.3f}/{sn[2]:.3f}  (scales UP)
+ Sun-Off-n 10k/20k/30k = {sn[0]:.3f}/{sn[1]:.3f}/{sn[2]:.3f}  (net UP, non-monotonic)
  Baseline-n 10k/20k/30k = {bn[0]:.3f}/{bn[1]:.3f}/{bn[2]:.3f}  (INVERTS / DOWN)
  Real-n (fixed) = {gr('n','odd',0.25):.3f}   -- both synth beat it at every data size
 ================================================================================
@@ -124,7 +111,7 @@ for ax,cfg in zip(axes,CFGS):
     ax.set_xticks(dx); ax.set_xticklabels(DS,fontsize=12); ax.set_xlabel("synthetic images",fontsize=12)
     ax.set_title(LAB[cfg],fontweight="bold",fontsize=15); ax.grid(True,ls=":",alpha=.6); ax.set_ylim(0.35,0.8)
     if cfg=="sun_off": ax.set_ylabel("ODD Macro-F1 (conf 0.25)",fontsize=12); ax.legend(fontsize=11,title="dotted = real",title_fontsize=11)
-fig.suptitle("Data-scaling (ODD): Sun-Off scales monotonically; Baseline-n INVERTS (degrades)",fontweight="bold",fontsize=14)
+fig.suptitle("OOD data scaling: Sun-Off nano peaks at 20k; Baseline nano decreases",fontweight="bold",fontsize=14)
 fig.tight_layout(rect=[0,0,1,0.94]); fig.savefig(FIG/"datascale_odd_vs_data.pdf"); plt.close(fig)
 
 # sensitivity: nano focus, Sun-Off-n vs Baseline-n at 3 confidences

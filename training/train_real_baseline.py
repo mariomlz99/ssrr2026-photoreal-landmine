@@ -16,7 +16,8 @@ Classes match our synthetic model:
 Differences from real_train_example.py (old ICRA script):
   - cos_lr=True   (same as ablation, was False in old script)
   - patience=25   (same as ablation, was 50 in old script)
-  - No Albumentations override (real data needs no domain-gap aug)
+  - No additional Albumentations stage in the original real baseline;
+    the matched real-data adaptation control is separate
   - yolo11l only
 
 Usage:
@@ -37,7 +38,7 @@ from ultralytics import YOLO
 # Paths
 # ---------------------------------------------------------------------------
 ROOT        = Path(__file__).resolve().parent
-RUNS_DIR    = Path(os.environ.get("SSRR_RUNS_BASE",str(Path(__file__).resolve().parents[1]))) / "runs" / "detect"
+RUNS_DIR    = Path(os.environ.get("SSRR_RUNS_BASE",str(Path(__file__).resolve().parents[1]))) / "runs" / "detect" / "real_ablation"
 DATA_YAML   = Path(os.environ.get("SSRR_REAL_YAML", os.environ.get("SSRR_DATA",str(Path(__file__).resolve().parents[1] / "SULAND")) + "/iid/ITA.yolo/ITA_train_val_2.yaml"))
 
 _RUN_SEED   = int(os.environ.get("SSRR_RUN_SEED", 42))   # override for multi-seed runs
@@ -96,8 +97,7 @@ def main():
     args = parser.parse_args()
 
     if not DATA_YAML.exists():
-        print(f"[ERROR] Data YAML not found: {DATA_YAML}")
-        return
+        raise FileNotFoundError(f"Data YAML not found: {DATA_YAML}")
 
     print(f"\n{'='*64}")
     print(f"  REAL-DATA BASELINE - {RUN_NAME}")
@@ -130,6 +130,8 @@ def main():
         **{k: v for k, v in TRAIN_CFG.items() if k not in ("device", "batch")},
         **AUGMENTATION_PARAMS,
     )
+    if not is_complete():
+        raise RuntimeError(f"Training ended without best.pt: {RUNS_DIR / RUN_NAME}")
     elapsed = (time.time() - t0) / 60
     print(f"\n[DONE] {RUN_NAME} - {elapsed:.1f} min")
     print(f"       best.pt → {RUNS_DIR / RUN_NAME / 'weights' / 'best.pt'}")

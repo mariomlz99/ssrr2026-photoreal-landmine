@@ -2,7 +2,7 @@
 """Results-2: IoU sensitivity / consistency analysis (YOLOv11l, real + 14 configs).
 Source: eval_results/iou_conf_sweep/yolo11l_30k  (IDD=test, ODD=val; conf 0.25/0.50/0.75; IoU 0.001->0.50).
 Writes results/RESULTS_2_iou_sweep_yolov11l.txt + figures in results/figs/."""
-import csv, statistics, subprocess, os
+import csv, statistics, os, shutil
 from pathlib import Path
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -51,7 +51,7 @@ def consistency(conf):
         cnt=sum(1 for s in syn if s>real); ok=(cnt==14); allok=allok and ok
         L.append(f"{iou:>6.3f}{real:>8.3f}{max(syn):>8.3f}{min(syn):>8.3f}{statistics.median(syn):>8.3f}{cnt:>6}/14{('YES' if ok else 'NO'):>10}")
     L.append("-"*len(hdr))
-    L.append(f"  => conf {conf}: "+("ALL 14 synthetic > real at EVERY IoU (consistent)" if allok else "ranking breaks at some IoU"))
+    L.append(f"  => conf {conf}: "+("ALL 14 synthetic > original real at EVERY IoU" if allok else "some synthetic models do not exceed original real"))
     return "\n".join(L)
 
 def perconfig(dom,conf):
@@ -73,19 +73,21 @@ best_lo=mf1("t_10","odd",0.25,IOUS[-1]); best_hi=mf1("t_10","odd",0.25,IOUS[0])
 
 T=f"""================================================================================
  RESULTS 2 -- IoU SENSITIVITY / CONSISTENCY  (YOLOv11l, 30k)
- Source: eval_results/iou_conf_sweep/run_20260531_194317
- Models: Real + 14 synthetic ablations.  IDD=ITA/test, ODD=USA/val.
+ Source: eval_results/iou_conf_sweep/yolo11l_30k
+ Models: Original real baseline + 14 synthetic ablations. IDD (IID)=ITA/test, ODD (OOD)=USA/val.
  Sweep: IoU matching threshold {IOUS[0]} -> {IOUS[-1]} ({len(IOUS)} points), conf 0.25/0.50/0.75.
  Question: is the synthetic>real advantage on ODD an artifact of the loose IoU=0.001
-           matching? -> Sweep IoU and check whether the ranking is preserved.
- AUC = normalised area under the Macro-F1-vs-IoU curve over [0.05,0.50] (higher=more
-       threshold-robust). Real on top in every table.
+           matching? -> Sweep IoU and check whether the synthetic-over-real gap persists.
+ AUC = normalised area under the Macro-F1-vs-IoU curve over [0.05,0.50];
+       higher values mean higher average mF1 over this interval, not a flatter curve.
+       The original real row is listed first in each table.
 ================================================================================
 
 A. AUC SUMMARY  (area under Macro-F1 vs IoU; per domain & confidence)
 {auc_table()}
- - Higher AUC = flatter, more threshold-robust curve. On ODD every synthetic config's
-   AUC dwarfs real; on IDD real's AUC is highest (it dominates in-distribution).
+ - On ODD every synthetic config has higher average mF1 over this IoU interval
+   than original real. On IDD original real leads at confidence 0.25 and 0.50,
+   while the synthetic configurations lead at 0.75.
 
 B. CONSISTENCY CHECK ON ODD  (does every synthetic config beat real at every IoU?)
 
@@ -108,28 +110,29 @@ D. FULL Macro-F1 vs IoU -- IDD (ITA-test) @ conf 0.25   (real dominates in-distr
  ANALYSIS (Results 2)
 ================================================================================
 
-A. THE RANKING IS INVARIANT TO THE IoU THRESHOLD (ODD).
-   At conf 0.25/0.50/0.75, all 14 synthetic configs beat real at EVERY IoU threshold
-   from {IOUS[0]} to {IOUS[-1]}, with no crossings:
+A. SYNTHETIC-VERSUS-ORIGINAL-REAL ORDERING PERSISTS (ODD).
+   At conf 0.25/0.50/0.75, all 14 synthetic configs exceed the original real
+   baseline at EVERY IoU threshold from {IOUS[0]} to {IOUS[-1]}:
      conf 0.25 -> {'consistent' if verdict[0.25] else 'BREAKS'}
      conf 0.50 -> {'consistent' if verdict[0.50] else 'BREAKS'}
      conf 0.75 -> {'consistent' if verdict[0.75] else 'BREAKS'}
-   The synthetic>real result is therefore NOT an artifact of the loose IoU=0.001 matching.
+   The synthetic-over-original-real gap is not restricted to IoU=0.001;
+   the ranking among synthetic configurations can still change.
 
-B. THE GAP NEVER CLOSES.
+B. THE GAP PERSISTS OVER THE MEASURED IoU RANGE.
    ODD @ conf 0.25: real moves only {odd_real_hi:.3f} -> {odd_real_lo:.3f} across the sweep
-   (already near the floor), while the best synthetic (T-10) goes {best_hi:.3f} -> {best_lo:.3f}.
-   Even at the strict end (IoU=0.50) the worst synthetic stays well above real.
+   while T-10 goes {best_hi:.3f} -> {best_lo:.3f}.
+   Even at IoU=0.50, every synthetic model remains above the original real baseline.
 
-C. AUC CONFIRMS IT.
+C. AUC SUMMARIZES THE LEVELS.
    ODD AUC @ conf 0.25: best synthetic ({LAB[bsa[1]]}) = {bsa[0]:.3f} vs real = {ra:.3f}
-   (~{bsa[0]/ra:.1f}x). On IDD the ordering flips (real highest) -- expected, and it shows
-   the metric is not trivially biased toward synthetic.
+   (~{bsa[0]/ra:.1f}x). On IDD original real has the highest AUC at confidence
+   0.25 and 0.50, but not at 0.75.
+   AUC alone does not measure the rate of degradation as IoU tightens.
 
 D. INTERPRETATION.
-   Stricter localization penalises all models similarly; because synthetic detections are
-   both more frequent (recall) and well-centred, the ranking survives. The loose annotation
-   protocol (Fig. 2 in the paper) is justified and not the cause of the advantage.
+   The fixed-confidence synthetic-over-original-real gap persists over the evaluated
+   matching thresholds. These results do not isolate a localization mechanism.
 
 KEY NUMBERS
  ODD all-synth>real at every IoU: conf0.25={verdict[0.25]}  conf0.50={verdict[0.50]}  conf0.75={verdict[0.75]}
@@ -142,8 +145,17 @@ KEY NUMBERS
 
 # ---- figures ----
 plt.rcParams.update({"font.family":"DejaVu Sans","font.size":11,"figure.dpi":150})
-# copy the existing 3conf x 2domain grid
-subprocess.run(["cp","-f",str(RUN/"fig_grid.pdf"),str(FIG/"iou_sweep_grid.pdf")])
+# The detailed six-panel grid is a released diagnostic, not manuscript Fig. 3.
+# Preserve that asset unless an exact grid from a fresh evaluator run is available.
+grid_source = RUN / "fig_grid.pdf"
+grid_target = FIG / "iou_sweep_grid.pdf"
+released_grid = REPO / "results" / "figs" / "iou_sweep_grid.pdf"
+if grid_source.is_file():
+    shutil.copy2(grid_source, grid_target)
+elif not grid_target.is_file() and released_grid.is_file():
+    shutil.copy2(released_grid, grid_target)
+elif not grid_target.is_file():
+    raise FileNotFoundError("Detailed IoU grid is unavailable; the numeric sweep remains in results.csv")
 
 # consistency figure: ODD | IDD @ conf0.25, all 14 synth (thin green) + real (red), band
 fig,axes=plt.subplots(1,2,figsize=(12,4.6))
@@ -166,8 +178,9 @@ ax.barh([LAB[c] for c in order],vals,color="#1a7d3b",alpha=.85)
 ax.axvline(ra,color="#c0392b",ls="--",lw=2,label=f"Real AUC = {ra:.3f}")
 for i,v in enumerate(vals): ax.text(v+0.005,i,f"{v:.3f}",va="center",fontsize=8)
 ax.set_xlabel("ODD AUC (Macro-F1 vs IoU, conf 0.25)"); ax.set_xlim(0,0.8)
-ax.set_title("Threshold-robustness (AUC): every synthetic config >> real",fontweight="bold")
-ax.legend(loc="lower right"); fig.tight_layout(); fig.savefig(FIG/"iou_auc_bars_odd.pdf"); plt.close(fig)
+ax.set_title("Average OOD macro-F1 over IoU 0.05-0.50",fontweight="bold")
+ax.legend(loc="upper center",bbox_to_anchor=(0.5,-0.13),frameon=False)
+fig.tight_layout(); fig.savefig(FIG/"iou_auc_bars_odd.pdf"); plt.close(fig)
 
 print("written ->",OUTDIR/"RESULTS_2_iou_sweep_yolov11l.txt")
 print("figures ->",FIG/"iou_sweep_grid.pdf",",",FIG/"iou_consistency_conf025.pdf",",",FIG/"iou_auc_bars_odd.pdf")

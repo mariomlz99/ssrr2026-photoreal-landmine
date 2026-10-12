@@ -1,6 +1,6 @@
 # Data setup
 
-This repo ships **code only**. The two datasets are large and are **not** tracked in git
+This repo ships code, compact metrics, reports, and figures. The two datasets are large and are **not** tracked in git
 (`datasets/` and `SULAND/` are git-ignored). Download/obtain them and place them at the
 repo root as described below; the scripts then resolve everything **with no configuration**,
 because their defaults are repo-relative:
@@ -9,7 +9,9 @@ because their defaults are repo-relative:
 |---|---|---|
 | `SSRR_DATASETS` | `./datasets` | synthetic training sets |
 | `SSRR_DATA`     | `./SULAND`   | real SULAND benchmark |
-| `SSRR_RUNS_BASE`| `.` (repo root) | `runs/` + `eval_results/` outputs |
+| `SSRR_RUNS_BASE`| `.` (repo root) | `runs/` training checkpoints |
+| `SSRR_EVAL` | `./eval_results` | evaluation outputs |
+| `SSRR_OUT` | `./results` | regenerated reports and figures |
 
 If your data lives elsewhere, copy `configs/env.example.sh` → `configs/env.sh`, edit the paths,
 and `source configs/env.sh` before running.
@@ -77,8 +79,9 @@ SULAND/
 
 ## 3. Trained weights (optional: reproduce the tables without training)
 
-The released checkpoints let you reproduce every reported number by evaluation alone
-(no training). Extract at the repo root; they unpack to
+The released main-study checkpoints let you reproduce the paper tables by evaluation alone
+(no training). The separate appearance-adaptation control checkpoints are not in these
+archives; their compact results and scripts are under `supplementary/`. Extract at the repo root; the archives unpack to
 `runs/detect/{synthetic_ablation,real_ablation}/<run>/weights/best.pt`, exactly where
 the eval scripts look. Each checkpoint also ships its `results.csv` (training curves).
 Embedded training paths are anonymised; model weights are untouched.
@@ -90,8 +93,10 @@ Embedded training paths are anonymised; model weights are untouched.
 
 ```bash
 tar -xf ssrr2026_weights_seed42.tar -C /path/to/ssrr2026-photoreal-landmine   # -> runs/detect/...
-# then evaluate (needs the SULAND real splits from Section 2):
-bash eval_variance.sh        # or the per-table eval commands in the README
+# then evaluate the seed-42 paper tables (needs SULAND from Section 2):
+bash eval_variance.sh canonical
+# for the five-seed table, also extract the seeds43-46 archive, then run:
+bash eval_variance.sh variance
 ```
 
 ---
@@ -108,5 +113,7 @@ ls SULAND/iid/ITA.yolo            # train val test ITA_train_val_2.yaml
 ls SULAND/ood/USA.yolo            # val
 ```
 
-Once both are in place: `bash reproduce_all.sh` (full paper, seed 42) or `bash variance_study.sh within`
-(multi-seed study). No further setup required.
+After installing `requirements.txt`, either run `bash reproduce_all.sh` (full paper, seed 42)
+or `bash variance_study.sh within` (the separate within-run variance check).
+Training also needs the standard pretrained YOLO11 initial weights; Ultralytics can resolve
+them automatically when network access is available.

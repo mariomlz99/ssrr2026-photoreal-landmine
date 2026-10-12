@@ -8,12 +8,13 @@ SSRR 2026 -- Section IV-E evaluation: the six class-balance / volume control mod
   ODD class remap {0:1, 1:0}. Reuses the metric machinery of eval_ablation_suland.
 
 Reads weights from  $SSRR_RUNS_BASE/runs/detect/synthetic_ablation/<run>/weights/best.pt
-Writes  $SSRR_RUNS_BASE/eval_results/prevalence_volume/{summary.csv, full_results.txt}
+Writes  $SSRR_EVAL/prevalence_volume/{summary.csv, full_results.txt}
 
 Usage:
     ./eval_prevalence_volume.py
 """
 import csv
+import os
 import sys
 from pathlib import Path
 
@@ -21,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))   # so `import eval_abl
 import eval_ablation_suland as E
 
 RUNS = E.RUNS_DIR                                            # runs/detect/synthetic_ablation
-OUT  = E.SSRR_ROOT / "eval_results" / "prevalence_volume"
+OUT  = Path(os.environ.get("SSRR_EVAL", Path(__file__).resolve().parents[1] / "eval_results")) / "prevalence_volume"
 OUT.mkdir(parents=True, exist_ok=True)
 
 # (label, prevalence, mines-rel-to-real, scale) -> run dir
@@ -33,6 +34,10 @@ for size in ["n", "s", "l"]:
 
 
 def main():
+    missing = [str(RUNS / rundir / "weights" / "best.pt") for _, _, _, rundir in MODELS
+               if not (RUNS / rundir / "weights" / "best.pt").is_file()]
+    if missing:
+        raise FileNotFoundError(f"Missing prevalence/volume checkpoints: {missing}")
     idd = E.get_image_files(E.IDD_IMAGES)
     odd = E.get_image_files(E.ODD_IMAGES)
     ig  = E.preload_gt_cache(idd, E.IDD_IMAGES, E.IDD_LABELS)
@@ -41,8 +46,6 @@ def main():
     rows = []
     for label, prev, size, rundir in MODELS:
         wp = RUNS / rundir / "weights" / "best.pt"
-        if not wp.exists():
-            print(f"  [SKIP] {rundir}: weights not found"); continue
         res = E.evaluate_model(f"{label}_{size}", wp, idd, ig, odd, og)
         for conf in E.CONF_THRESHOLDS:
             cs = f"{conf:.2f}"

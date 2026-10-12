@@ -1,12 +1,12 @@
 ================================================================================
  RESULTS 1 -- YOLOv11l, 30k synthetic ablation vs real baseline
- Source: eval_results/ablation_suland/run_20260531_164001
- IDD = ITA.yolo/TEST (held-out, 3743 img)  |  ODD = USA.yolo/val (4436 img)
- IoU>=0.001 ; conf 0.25/0.50/0.75. Real on top; (*) = best synthetic per column.
+ Source: eval_results/ablation_suland/yolo11l_30k
+ IDD (IID) = ITA.yolo/TEST (held-out, 3743 img)  |  ODD (OOD) = USA.yolo/val (4436 img)
+ IoU>=0.001 ; conf 0.25/0.50/0.75. Real row listed first; (*) = best synthetic per column.
  Cols: MF1=Macro-F1  mP/mR=Macro-Prec/Rec  wF1=Weighted-F1
        pf*=PFM-1(pfm1)  pm*=PMA-2(starfish)  P/R/F1=Prec/Recall/F1
- NOTE: IDD is reported on TEST (proper held-out eval; real early-stopped on val).
-       ODD matches the prior draft exactly; IDD numbers differ from the val-based draft.
+ NOTE: IDD/ODD are legacy evaluator labels for IID/OOD. The real model was
+       selected on ITA val; its IID evaluation here uses held-out ITA test.
 ================================================================================
 
 ############################  ODD  (USA) -- primary transfer indicator  ############################
@@ -177,21 +177,23 @@ Yaw-Off      234    98   223   314    96   121
  ANALYSIS (Results 1)
 ================================================================================
 
-A. SYNTHETIC TRAINING BREAKS THE DOMAIN BARRIER (ODD)
- - Every synthetic config beats real on ODD at all 3 confidences. At conf 0.25,
+A. FIXED-CONFIDENCE COMPARISON WITH THE ORIGINAL REAL BASELINE (ODD)
+ - Every synthetic config exceeds the original real baseline on ODD at all 3 confidences. At conf 0.25,
    real MF1 = 0.348; median synth = 0.727; best (T-10) = 0.751
    (+116%). Worst synth (H-Off, 0.609) still well above real.
- - Threshold robustness: real collapses 0.348 -> 0.273 -> 0.009
-   (0.25->0.50->0.75); T-10 holds 0.690 at 0.75.
+ - As confidence rises, the original real baseline changes 0.348 -> 0.273 -> 0.009
+   (0.25->0.50->0.75); T-10 reaches 0.690 at 0.75.
  - Precision / false alarms (ODD @0.25): real total FP = 285; T-10 FP = 179.
-   Synthetic does not win by flooding detections -- it has higher precision AND recall.
+   These counts and the precision/recall columns describe the selected operating point.
 
 B. IDD COMPLEMENTARY (in-distribution, TEST split)
- - Real dominates IDD at low/mid thresholds: MF1 = 0.845 (0.25), above every
-   synth (best synth Yaw-Off = 0.668).
+ - At confidence 0.25, original real leads IDD: mF1 = 0.845, above every
+   synthetic model (best Yaw-Off = 0.668). At 0.50, the best
+   synthetic model (Yaw-Off = 0.682) exceeds real (0.627).
  - At conf 0.75 real drops to 0.089; best synth (Pen-Off = 0.638)
-   retains more -> synthetic confidence is better calibrated.
- - Real owns IDD (trained there); synthetic owns ODD. Deployment is OOD -> ODD matters.
+   retains a higher fixed-threshold mF1; this is not a calibration measurement.
+ - Fixed-confidence IID ordering depends on the confidence threshold; every
+   synthetic configuration exceeds original real on OOD at the three reported thresholds.
 
 C. RANKING (ODD MF1 @ conf 0.25)
     1. T-10      0.751
@@ -214,10 +216,10 @@ C. RANKING (ODD MF1 @ conf 0.25)
 
 D. PER-CLASS (ODD @ conf 0.25)
  - PFM-1 recall peaks at Yaw-Off (0.616); PMA-2 recall peaks at T-10 (0.694).
-   PFM-1 benefits from pose calibration; PMA-2 from terrain/scene density.
+   These are per-class recall observations, not causal attributions.
 
 KEY NUMBERS
  ODD real    0.25/0.50/0.75 = 0.348/0.273/0.009
- ODD T-10     0.25/0.50/0.75 = 0.751/0.731/0.690   (+116% vs real @0.25)
+ ODD T-10     0.25/0.50/0.75 = 0.751/0.731/0.690   (+116% vs original real @0.25)
  IDD real    0.25/0.50/0.75 = 0.845/0.627/0.089   (TEST)
 ================================================================================

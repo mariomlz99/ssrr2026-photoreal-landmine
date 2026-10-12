@@ -1,12 +1,13 @@
 ================================================================================
  RESULTS 2 -- IoU SENSITIVITY / CONSISTENCY  (YOLOv11l, 30k)
- Source: eval_results/iou_conf_sweep/run_20260531_194317
- Models: Real + 14 synthetic ablations.  IDD=ITA/test, ODD=USA/val.
+ Source: eval_results/iou_conf_sweep/yolo11l_30k
+ Models: Original real baseline + 14 synthetic ablations. IDD (IID)=ITA/test, ODD (OOD)=USA/val.
  Sweep: IoU matching threshold 0.001 -> 0.5 (12 points), conf 0.25/0.50/0.75.
  Question: is the synthetic>real advantage on ODD an artifact of the loose IoU=0.001
-           matching? -> Sweep IoU and check whether the ranking is preserved.
- AUC = normalised area under the Macro-F1-vs-IoU curve over [0.05,0.50] (higher=more
-       threshold-robust). Real on top in every table.
+           matching? -> Sweep IoU and check whether the synthetic-over-real gap persists.
+ AUC = normalised area under the Macro-F1-vs-IoU curve over [0.05,0.50];
+       higher values mean higher average mF1 over this interval, not a flatter curve.
+       The original real row is listed first in each table.
 ================================================================================
 
 A. AUC SUMMARY  (area under Macro-F1 vs IoU; per domain & confidence)
@@ -28,8 +29,9 @@ I-1           0.671    0.508    0.655    0.519    0.624    0.490
 Pen-Off       0.649    0.516    0.629    0.537    0.595    0.528
 N-30          0.645    0.462    0.619    0.477    0.563    0.468
 H-Off         0.582    0.476    0.562    0.514    0.506    0.488
- - Higher AUC = flatter, more threshold-robust curve. On ODD every synthetic config's
-   AUC dwarfs real; on IDD real's AUC is highest (it dominates in-distribution).
+ - On ODD every synthetic config has higher average mF1 over this IoU interval
+   than original real. On IDD original real leads at confidence 0.25 and 0.50,
+   while the synthetic configurations lead at 0.75.
 
 B. CONSISTENCY CHECK ON ODD  (does every synthetic config beat real at every IoU?)
 
@@ -49,7 +51,7 @@ B. CONSISTENCY CHECK ON ODD  (does every synthetic config beat real at every IoU
  0.400   0.341   0.683   0.565   0.664    14/14       YES
  0.500   0.335   0.643   0.540   0.631    14/14       YES
 --------------------------------------------------------
-  => conf 0.25: ALL 14 synthetic > real at EVERY IoU (consistent)
+  => conf 0.25: ALL 14 synthetic > original real at EVERY IoU
 
  conf = 0.50
    IoU    Real    Best   Worst  Median  #>real  all>real
@@ -67,7 +69,7 @@ B. CONSISTENCY CHECK ON ODD  (does every synthetic config beat real at every IoU
  0.400   0.272   0.671   0.548   0.648    14/14       YES
  0.500   0.269   0.634   0.526   0.619    14/14       YES
 --------------------------------------------------------
-  => conf 0.5: ALL 14 synthetic > real at EVERY IoU (consistent)
+  => conf 0.5: ALL 14 synthetic > original real at EVERY IoU
 
  conf = 0.75
    IoU    Real    Best   Worst  Median  #>real  all>real
@@ -85,7 +87,7 @@ B. CONSISTENCY CHECK ON ODD  (does every synthetic config beat real at every IoU
  0.400   0.009   0.635   0.495   0.613    14/14       YES
  0.500   0.009   0.604   0.477   0.587    14/14       YES
 --------------------------------------------------------
-  => conf 0.75: ALL 14 synthetic > real at EVERY IoU (consistent)
+  => conf 0.75: ALL 14 synthetic > original real at EVERY IoU
 
 C. FULL Macro-F1 vs IoU -- ODD (USA) @ conf 0.25   (config rows, IoU columns)
 Config      0.001  0.005  0.010  0.025  0.050  0.100  0.150  0.200  0.250  0.300  0.400  0.500
@@ -131,28 +133,29 @@ H-Off       0.591  0.590  0.588  0.587  0.585  0.577  0.560  0.535  0.494  0.454
  ANALYSIS (Results 2)
 ================================================================================
 
-A. THE RANKING IS INVARIANT TO THE IoU THRESHOLD (ODD).
-   At conf 0.25/0.50/0.75, all 14 synthetic configs beat real at EVERY IoU threshold
-   from 0.001 to 0.5, with no crossings:
+A. SYNTHETIC-VERSUS-ORIGINAL-REAL ORDERING PERSISTS (ODD).
+   At conf 0.25/0.50/0.75, all 14 synthetic configs exceed the original real
+   baseline at EVERY IoU threshold from 0.001 to 0.5:
      conf 0.25 -> consistent
      conf 0.50 -> consistent
      conf 0.75 -> consistent
-   The synthetic>real result is therefore NOT an artifact of the loose IoU=0.001 matching.
+   The synthetic-over-original-real gap is not restricted to IoU=0.001;
+   the ranking among synthetic configurations can still change.
 
-B. THE GAP NEVER CLOSES.
+B. THE GAP PERSISTS OVER THE MEASURED IoU RANGE.
    ODD @ conf 0.25: real moves only 0.348 -> 0.335 across the sweep
-   (already near the floor), while the best synthetic (T-10) goes 0.751 -> 0.638.
-   Even at the strict end (IoU=0.50) the worst synthetic stays well above real.
+   while T-10 goes 0.751 -> 0.638.
+   Even at IoU=0.50, every synthetic model remains above the original real baseline.
 
-C. AUC CONFIRMS IT.
+C. AUC SUMMARIZES THE LEVELS.
    ODD AUC @ conf 0.25: best synthetic (V-Low) = 0.707 vs real = 0.344
-   (~2.1x). On IDD the ordering flips (real highest) -- expected, and it shows
-   the metric is not trivially biased toward synthetic.
+   (~2.1x). On IDD original real has the highest AUC at confidence
+   0.25 and 0.50, but not at 0.75.
+   AUC alone does not measure the rate of degradation as IoU tightens.
 
 D. INTERPRETATION.
-   Stricter localization penalises all models similarly; because synthetic detections are
-   both more frequent (recall) and well-centred, the ranking survives. The loose annotation
-   protocol (Fig. 2 in the paper) is justified and not the cause of the advantage.
+   The fixed-confidence synthetic-over-original-real gap persists over the evaluated
+   matching thresholds. These results do not isolate a localization mechanism.
 
 KEY NUMBERS
  ODD all-synth>real at every IoU: conf0.25=True  conf0.50=True  conf0.75=True
