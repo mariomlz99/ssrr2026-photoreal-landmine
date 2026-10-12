@@ -142,7 +142,7 @@ Publication metadata is not final yet; please use the provisional citation below
 
 ## Acknowledgments
 
-This work was supported by the Belgian Defence under Grant DAP 23/08. We thank the Graswald Team for granting permission to use [Gscatter](https://gscatter.com/) and their free assets for this research and its dissemination. OpenAI ChatGPT was used for language polishing and limited drafting assistance in parts of the manuscript; the scientific conception, methodology, analyses, interpretations, and conclusions remain the authors' own.
+This work was supported by the Belgian Defence under Grant DAP 23/08. We thank the Graswald Team for granting permission to use [Gscatter](https://gscatter.com/) and their free assets for this research and its dissemination. OpenAI ChatGPT was used for language polishing and limited drafting assistance in parts of the manuscript, and for code organisation in this repository; the scientific conception, methodology, analyses, interpretations, and conclusions remain the authors' own.
 
 ## License
 
