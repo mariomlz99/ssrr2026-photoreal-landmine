@@ -1,5 +1,7 @@
 # [SSRR'26] Towards Replacing Real Images with Synthetic Data for Surface Landmine Detection
 
+> ⚠️ **[11 Dec]** Dataset downloads are temporarily unavailable because of an issue with our cloud providers.
+
 <p align="center">
   <a href="https://rma.ac.be/en"><img src="assets/rma_logo.png" alt="Royal Military Academy" height="58"></a>&nbsp;&nbsp;&nbsp;
   <a href="https://www.kuleuven.be/english/"><img src="assets/ku_leuven_logo.png" alt="KU Leuven" height="58"></a>&nbsp;&nbsp;&nbsp;
