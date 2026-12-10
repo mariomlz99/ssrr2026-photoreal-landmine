@@ -40,3 +40,5 @@ This control does not establish that adaptation is exclusively synthetic-specifi
 AP50 uses IoU 0.50 and mAP50–95 averages IoU thresholds from 0.50 to 0.95. The fixed-confidence macro-F1 values use the released manuscript evaluator's IoU matching threshold of 0.001. The OOD evaluator applies the required SULAND USA ground-truth class remapping.
 
 The checkpoint is intentionally not stored in Git. Its SHA-256 is `9defbdd9af8f15c4488fc7ddf49af1591da9cb865f704e8ac2761b573631713b`; an external download can be added later.
+
+The local control checkpoint records the Ultralytics AGPL-3.0 license. See the [model attribution and source notice](../../MODEL-NOTICE.md).

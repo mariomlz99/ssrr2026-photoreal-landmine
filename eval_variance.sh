@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # SSRR 2026 - full eval + multi-seed variance aggregation. Run AFTER variance_study.sh finishes.
 #
 #   PART 1  canonical seed-42 eval -> every paper table (eval_results/ + results/ via make_results1-4)

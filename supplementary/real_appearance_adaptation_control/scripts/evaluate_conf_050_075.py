@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Evaluate Real + Adapt at manuscript confidence thresholds 0.50 and 0.75."""
 
 from __future__ import annotations

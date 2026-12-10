@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # SSRR 2026 - variance study (TRAINING only; eval + error-bar analysis are separate steps).
 #
 # Order (seed-monotonic):

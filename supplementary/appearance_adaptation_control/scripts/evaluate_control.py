@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Evaluate the single appearance-adaptation control with manuscript metrics."""
 
 from __future__ import annotations

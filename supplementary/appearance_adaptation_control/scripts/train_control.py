@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Train the single SSRR'26 appearance-adaptation control.
 
 Only the extra Albumentations stage used by the original synthetic pipeline is replaced by a no-op.

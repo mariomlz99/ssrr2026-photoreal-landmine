@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Results-4: Data-scaling (10k/20k/30k x n/s/l). Configs: Sun-Off, Baseline (+ Real, fixed).
 One comparable table per domain: rows = config-size and Real-size; cols = datasize x conf.
 Plus inversion analysis and a confidence-sensitivity figure.

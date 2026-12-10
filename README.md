@@ -144,6 +144,10 @@ Publication metadata is not final yet; please use the provisional citation below
 
 This work was supported by the Belgian Defence under Grant DAP 23/08. We thank the Graswald Team for granting permission to use [Gscatter](https://gscatter.com/) and their free assets for this research and its dissemination. OpenAI ChatGPT was used for language polishing and limited drafting assistance in parts of the manuscript, and for code organisation in this repository; the scientific conception, methodology, analyses, interpretations, and conclusions remain the authors' own.
 
+We thank Ultralytics for the YOLO11 software and COCO-pretrained models used in this study.
+
 ## License
 
-Code is released under the [MIT License](LICENSE). External datasets, models, logos, and third-party assets remain subject to their respective terms.
+The SSRR reproduction software as a whole and the released fine-tuned YOLO11 checkpoints are distributed under the GNU Affero General Public License, version 3 (AGPL-3.0). The project uses the Ultralytics implementation of YOLO11 and its COCO-pretrained weights. See the [license text](LICENSE) and [model attribution, source and historical license notice](MODEL-NOTICE.md).
+
+The paper, datasets, institutional logos and third-party media have their own rights holders and terms. Consult their respective sources for reuse permissions.

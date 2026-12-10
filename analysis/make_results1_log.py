@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Results-1 plain-text log: YOLOv11l, 30k, IDD(test)+ODD(val), full metrics + analysis.
 Format inspired by the paper's Tables II/III. Output: results/RESULTS_1_yolov11l_30k.txt"""
 import csv, statistics, os

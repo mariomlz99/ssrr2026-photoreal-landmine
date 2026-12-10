@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Results-2: IoU sensitivity / consistency analysis (YOLOv11l, real + 14 configs).
 Source: eval_results/iou_conf_sweep/yolo11l_30k  (IDD=test, ODD=val; conf 0.25/0.50/0.75; IoU 0.001->0.50).
 Writes results/RESULTS_2_iou_sweep_yolov11l.txt + figures in results/figs/."""

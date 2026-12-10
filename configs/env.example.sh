@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 # Path overrides for the train, evaluation, and analysis scripts.
 #   cp configs/env.example.sh configs/env.sh   &&   edit the paths below   &&   source configs/env.sh
 #

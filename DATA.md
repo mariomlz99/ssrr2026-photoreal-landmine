@@ -84,12 +84,19 @@ The released main-study checkpoints let you reproduce the paper tables by evalua
 archives; their compact results and scripts are under `supplementary/`. Extract at the repo root; the archives unpack to
 `runs/detect/{synthetic_ablation,real_ablation}/<run>/weights/best.pt`, exactly where
 the eval scripts look. Each checkpoint also ships its `results.csv` (training curves).
-Embedded training paths are anonymised; model weights are untouched.
+The checkpoints are fine-tuned Ultralytics YOLO11 models distributed under AGPL-3.0. Each released `best.pt` records Ultralytics 8.4.53 and an AGPL-3.0 license notice. The checksums below identify the original archives. The [full license](LICENSE) and [model attribution and source notice](MODEL-NOTICE.md) also apply to those downloads.
 
 | archive | models | reproduces | download | sha256 |
 |---|---|---|---|---|
 | `ssrr2026_weights_seed42.tar` (≈1.3 GB) | 43 (seed 42) | all paper tables | <https://ssrr-submission.s.gy/arZqug> | `fcb211233d72625a1b7955483966252f1138ac7211751623532cedaacb40c547` |
 | `ssrr2026_weights_seeds43-46.tar` (≈1.4 GB) | 28 (seeds 43-46) | the seed-robustness study | <https://ssrr-submission.s.gy/3Hqcp3> | `009461956c71181f2e21fae9e53e63885d7d5a3c24faa4e3bd805ff9db4a5577` |
+
+The [checkpoint manifest](checkpoint-manifest.csv) identifies each model by SHA-256, pretrained starting model, save date, Ultralytics version and embedded license. Two revised archive files add the full license text, attribution, a per-archive manifest and a copy of the July study scripts and configurations under `ssrr2026-release/`. Both editions contain identical checkpoint and training-curve files at the same paths.
+
+| Revised archive | SHA-256 |
+|---|---|
+| `ssrr2026_weights_seed42_agpl.tar` | `71c527a35ac4abf60c636a3e18ef24a40c10a171ca5b2b9b80421a6d614716a3` |
+| `ssrr2026_weights_seeds43-46_agpl.tar` | `64ba5a80a7443f7e246ad01fc656118da166b0ca12f7ee32a396ff52ab63e4eb` |
 
 ```bash
 tar -xf ssrr2026_weights_seed42.tar -C /path/to/ssrr2026-photoreal-landmine   # -> runs/detect/...

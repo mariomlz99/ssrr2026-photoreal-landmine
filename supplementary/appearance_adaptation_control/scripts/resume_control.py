@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Resume the interrupted appearance-adaptation control from last.pt."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 # The 14 photorealistic-simulation ablation configurations (synthetic training sets).
 # Each is a rendering variant; ALL share identical YOLO augmentation + the same
 # sim-to-real albumentations pipeline + identical optimizer/epochs (see README).

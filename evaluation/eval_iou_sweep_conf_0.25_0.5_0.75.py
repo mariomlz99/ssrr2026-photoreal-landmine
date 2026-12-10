@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """
 SSRR 2026 -- IoU x Confidence sensitivity analysis (conf = 0.25 / 0.50 / 0.75).
 

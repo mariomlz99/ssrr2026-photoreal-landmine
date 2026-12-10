@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """
 SSRR 2026 -- Section IV-E: class-balance / volume control training.
 

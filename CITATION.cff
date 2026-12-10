@@ -14,7 +14,7 @@ authors:
   - family-names: Hasselmann
     given-names: Ken
 repository-code: "https://github.com/mariomlz99/ssrr2026-photoreal-landmine"
-license: MIT
+license: AGPL-3.0-only
 preferred-citation:
   type: conference-paper
   title: "Towards Replacing Real Images with Synthetic Data for Surface Landmine Detection"

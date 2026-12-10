@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Train the real-data YOLO11l fairness control with appearance adaptation."""
 
 from __future__ import annotations

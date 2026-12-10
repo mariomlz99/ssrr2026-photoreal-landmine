@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Aggregate the multi-seed variance study.
 
 Reads  eval_results/variance/seed{42..46}/{summary.csv, real_summary*.csv}

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Results-3: Detector-scale (deployability) analysis (YOLO11 N/S/L, 30k).
 Tables: macro-F1 (+ per-class recall) by size x conf, IDD & ODD -- the paper's
 'Detector-scale analysis' table (mF1 by scale). Figure: deploy_odd_vs_size.pdf.

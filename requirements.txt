@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 # Core deps (versions used in the paper experiments).
 # PyTorch: install the build matching your CUDA from https://pytorch.org first, e.g.
 #   pip install torch --index-url https://download.pytorch.org/whl/cu128

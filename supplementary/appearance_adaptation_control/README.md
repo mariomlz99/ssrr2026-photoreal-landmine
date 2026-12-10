@@ -22,3 +22,5 @@ The no-adaptation model was trained for 100 epochs at 640×640 using the same Ba
 AP50 uses IoU 0.50 and mAP50–95 averages IoU thresholds from 0.50 to 0.95. To remain directly comparable with the manuscript's reported fixed-operating-point values, macro-F1 uses confidence 0.25 and the released evaluator's IoU matching threshold of 0.001.
 
 The trained checkpoint is intentionally not stored in Git. Its SHA-256 is `35c15df686bdf614bead0b859a6c6846c32753662297850ef588a6ab6556c289`; an external download can be added alongside the other released checkpoint archives.
+
+The local control checkpoint records the Ultralytics AGPL-3.0 license. See the [model attribution and source notice](../../MODEL-NOTICE.md).

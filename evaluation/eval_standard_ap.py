@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Evaluate the SSRR 2026 YOLO11l/30k paper models for AP50 and mAP50-95.
 
 The manuscript's custom fixed-confidence metric evaluator remaps the USA/OOD
