@@ -1,6 +1,6 @@
 # [SSRR'26] Towards Replacing Real Images with Synthetic Data for Surface Landmine Detection
 
-> ⚠️ **[11 Dec]** Dataset downloads are temporarily unavailable because of an issue with our cloud providers.
+> ✅ **[17 Dec]** All download links are currently working correctly.
 
 <p align="center">
   <a href="https://rma.ac.be/en"><img src="assets/rma_logo.png" alt="Royal Military Academy" height="58"></a>&nbsp;&nbsp;&nbsp;
@@ -14,9 +14,11 @@
 
 Code, released results, and download instructions for our Blender-based synthetic-data study of optical PFM-1 and PMA-2 detection. Models train on either real SULAND data or synthetic imagery and are evaluated on real **IID** (ITA test) and **OOD** (USA) splits.
 
+**Published paper:** [IEEE Xplore](https://ieeexplore.ieee.org/abstract/document/11813325) | [DOI: 10.1109/SSRR71773.2026.11813325](https://doi.org/10.1109/SSRR71773.2026.11813325)
+
 ## Paper highlights
 
-All headline values below are from the current camera-ready manuscript (YOLO11l, 30k synthetic images unless noted). The real-training column uses the original real baseline without the additional appearance-adaptation stage; matched controls are reported immediately below.
+All headline values below are from the published manuscript (YOLO11l, 30k synthetic images unless noted). The real-training column uses the original real baseline without the additional appearance-adaptation stage; matched controls are reported immediately below.
 
 | Result | Real training | Synthetic training |
 |---|---:|---:|
@@ -60,7 +62,7 @@ pip install -r requirements.txt
 for script in analysis/make_results{1,2,3,4}_log.py; do python "$script"; done
 ```
 
-Outputs appear in `results/`. These diagnostic plots are not the separately prepared camera-ready manuscript figures; do not substitute them for Fig. 3 or Fig. 4. The compact standard-AP results used in the paper are in [`eval_results/standard_ap/yolo11l_30k/summary.csv`](eval_results/standard_ap/yolo11l_30k/summary.csv).
+Outputs appear in `results/`. These diagnostic plots are not the separately prepared manuscript figures; do not substitute them for Fig. 3 or Fig. 4. The compact standard-AP results used in the paper are in [`eval_results/standard_ap/yolo11l_30k/summary.csv`](eval_results/standard_ap/yolo11l_30k/summary.csv).
 
 ## Full reproduction (GPU)
 
@@ -110,7 +112,7 @@ The seed-42 tables use single runs. The uncertainty study repeats the real basel
 
 ## Supplementary qualitative analysis
 
-The final camera-ready paper omits the earlier HiResCAM figure for space and to keep the confidence/localization discussion appropriately cautious. The qualitative visualization is retained here as supplementary material.
+The published paper omits the earlier HiResCAM figure for space and to keep the confidence/localization discussion appropriately cautious. The qualitative visualization is retained here as supplementary material.
 
 <p align="center">
   <img src="supplementary/hirescam/fig5_hirescam_ood_examples.png"
@@ -130,15 +132,22 @@ Large datasets and checkpoints are intentionally kept out of Git. The repository
 
 ## Citation
 
-Publication metadata is not final yet; please use the provisional citation below and check back for the DOI and page numbers.
+This work was published in the proceedings of the 2026 IEEE International Symposium on Safety Security Rescue Robotics (SSRR), Incheon, Republic of Korea.
+
+If you use this repository, the released datasets, checkpoints, or results in your research, please cite:
+
+M. Malizia, N. Tsiogkas, E. Demeester, R. Haelterman, and K. Hasselmann, "Towards Replacing Real Images with Synthetic Data for Surface Landmine Detection," in *2026 IEEE International Symposium on Safety Security Rescue Robotics (SSRR)*, Incheon, Republic of Korea, 2026, pp. 103–110, doi: 10.1109/SSRR71773.2026.11813325.
+
+**[IEEE Xplore](https://ieeexplore.ieee.org/abstract/document/11813325) | [DOI](https://doi.org/10.1109/SSRR71773.2026.11813325)**
 
 ```bibtex
 @inproceedings{malizia2026replacing,
-  title     = {Towards Replacing Real Images with Synthetic Data for Surface Landmine Detection},
   author    = {Malizia, Mario and Tsiogkas, Nikolaos and Demeester, Eric and Haelterman, Rob and Hasselmann, Ken},
-  booktitle = {2026 IEEE International Symposium on Safety, Security, and Rescue Robotics (SSRR)},
+  title     = {Towards Replacing Real Images with Synthetic Data for Surface Landmine Detection},
+  booktitle = {2026 IEEE International Symposium on Safety Security Rescue Robotics (SSRR)},
   year      = {2026},
-  note      = {Forthcoming}
+  pages     = {103--110},
+  doi       = {10.1109/SSRR71773.2026.11813325}
 }
 ```
 
